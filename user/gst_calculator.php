@@ -44,10 +44,13 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                             <p style="font-size:0.78rem; font-weight:700; color:var(--fp-text-muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px;">GST Type</p>
                             <div style="display:flex; gap:10px; margin-bottom:12px;">
                                 <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
-                                    <input type="radio" name="gst_type" value="cgst_sgst" checked onchange="calculate()"> CGST + SGST / UTGST (Intra-state)
+                                    <input type="radio" name="gst_type" value="intra_state" checked onchange="calculate()"> Intra-State (CGST + SGST)
                                 </label>
                                 <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
-                                    <input type="radio" name="gst_type" value="igst" onchange="calculate()"> IGST (Inter-state)
+                                    <input type="radio" name="gst_type" value="union_territory" onchange="calculate()"> Union Territory (CGST + UTGST)
+                                </label>
+                                <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
+                                    <input type="radio" name="gst_type" value="inter_state" onchange="calculate()"> Inter-State (IGST)
                                 </label>
                             </div>
                             <div id="cgst-sgst-fields">
@@ -56,9 +59,13 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                                         <label class="fp-label">CGST %</label>
                                         <input type="number" id="cgst" class="fp-input" value="9" min="0" max="50" step="0.01" oninput="calculate()">
                                     </div>
-                                    <div class="fp-form-group" style="margin:0">
-                                        <label class="fp-label">SGST / UTGST %</label>
+                                    <div class="fp-form-group" style="margin:0" id="sgst-group">
+                                        <label class="fp-label">SGST %</label>
                                         <input type="number" id="sgst" class="fp-input" value="9" min="0" max="50" step="0.01" oninput="calculate()">
+                                    </div>
+                                    <div class="fp-form-group" style="margin:0; display:none;" id="utgst-group">
+                                        <label class="fp-label">UTGST %</label>
+                                        <input type="number" id="utgst" class="fp-input" value="9" min="0" max="50" step="0.01" oninput="calculate()">
                                     </div>
                                 </div>
                             </div>
@@ -89,7 +96,8 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                             <h3 style="font-size:1rem; font-weight:700; margin-bottom:20px; opacity:0.8;">Tax Breakdown</h3>
                             <div class="gst-result-row"><span class="label">Base Amount</span><span class="value" id="r-base">Rs. 0.00</span></div>
                             <div class="gst-result-row" id="r-cgst-row"><span class="label" id="r-cgst-label">CGST (9%)</span><span class="value" id="r-cgst">Rs. 0.00</span></div>
-                            <div class="gst-result-row" id="r-sgst-row"><span class="label" id="r-sgst-label">SGST / UTGST (9%)</span><span class="value" id="r-sgst">Rs. 0.00</span></div>
+                            <div class="gst-result-row" id="r-sgst-row"><span class="label" id="r-sgst-label">SGST (9%)</span><span class="value" id="r-sgst">Rs. 0.00</span></div>
+                            <div class="gst-result-row" id="r-utgst-row" style="display:none"><span class="label" id="r-utgst-label">UTGST (9%)</span><span class="value" id="r-utgst">Rs. 0.00</span></div>
                             <div class="gst-result-row" id="r-igst-row" style="display:none"><span class="label" id="r-igst-label">IGST (18%)</span><span class="value" id="r-igst">Rs. 0.00</span></div>
                             <div class="gst-result-row"><span class="label">Total Tax</span><span class="value" id="r-tax" style="color:var(--fp-warning)">Rs. 0.00</span></div>
                             <div class="gst-result-row total"><span class="label">Grand Total</span><span class="value" id="r-total" style="color:var(--fp-accent)">Rs. 0.00</span></div>
@@ -128,9 +136,12 @@ function setMode(m) {
 
 function setPreset(r) {
     const type = document.querySelector('input[name="gst_type"]:checked').value;
-    if (type === 'cgst_sgst') {
+    if (type === 'intra_state') {
         document.getElementById('cgst').value = r/2;
         document.getElementById('sgst').value = r/2;
+    } else if (type === 'union_territory') {
+        document.getElementById('cgst').value = r/2;
+        document.getElementById('utgst').value = r/2;
     } else {
         document.getElementById('igst').value = r;
     }
@@ -141,6 +152,7 @@ function resetCalc() {
     document.getElementById('amount').value = '';
     document.getElementById('cgst').value = 9;
     document.getElementById('sgst').value = 9;
+    document.getElementById('utgst').value = 9;
     document.getElementById('igst').value = 18;
     calculate();
 }
@@ -152,60 +164,70 @@ function calculate() {
     const gst_type = document.querySelector('input[name="gst_type"]:checked').value;
     const cgst_r = parseFloat(document.getElementById('cgst').value) || 0;
     const sgst_r = parseFloat(document.getElementById('sgst').value) || 0;
+    const utgst_r = parseFloat(document.getElementById('utgst').value) || 0;
     const igst_r = parseFloat(document.getElementById('igst').value) || 0;
 
     // Show/hide fields
-    const isCGST = gst_type === 'cgst_sgst';
-    document.getElementById('cgst-sgst-fields').style.display = isCGST ? '' : 'none';
-    document.getElementById('igst-fields').style.display = isCGST ? 'none' : '';
-    document.getElementById('r-cgst-row').style.display = isCGST ? '' : 'none';
-    document.getElementById('r-sgst-row').style.display = isCGST ? '' : 'none';
-    document.getElementById('r-igst-row').style.display = isCGST ? 'none' : '';
+    document.getElementById('cgst-sgst-fields').style.display = (gst_type === 'intra_state' || gst_type === 'union_territory') ? '' : 'none';
+    document.getElementById('sgst-group').style.display = gst_type === 'intra_state' ? '' : 'none';
+    document.getElementById('utgst-group').style.display = gst_type === 'union_territory' ? '' : 'none';
+    document.getElementById('igst-fields').style.display = gst_type === 'inter_state' ? '' : 'none';
 
-    let base, cgst_amt, sgst_amt, igst_amt, total_tax, grand;
-    const total_rate = isCGST ? (cgst_r + sgst_r) : igst_r;
+    document.getElementById('r-cgst-row').style.display = (gst_type === 'intra_state' || gst_type === 'union_territory') ? '' : 'none';
+    document.getElementById('r-sgst-row').style.display = gst_type === 'intra_state' ? '' : 'none';
+    document.getElementById('r-utgst-row').style.display = gst_type === 'union_territory' ? '' : 'none';
+    document.getElementById('r-igst-row').style.display = gst_type === 'inter_state' ? '' : 'none';
+
+    let base, cgst_amt = 0, sgst_amt = 0, utgst_amt = 0, igst_amt = 0, total_tax = 0, grand = 0;
+    
+    let total_rate = 0;
+    if (gst_type === 'intra_state') total_rate = cgst_r + sgst_r;
+    else if (gst_type === 'union_territory') total_rate = cgst_r + utgst_r;
+    else if (gst_type === 'inter_state') total_rate = igst_r;
 
     if (mode === 'exclusive') {
         base = amt;
-        if (isCGST) {
+        if (gst_type === 'intra_state') {
             cgst_amt = base * cgst_r / 100;
             sgst_amt = base * sgst_r / 100;
-            igst_amt = 0;
+        } else if (gst_type === 'union_territory') {
+            cgst_amt = base * cgst_r / 100;
+            utgst_amt = base * utgst_r / 100;
         } else {
             igst_amt = base * igst_r / 100;
-            cgst_amt = sgst_amt = 0;
         }
-        total_tax = cgst_amt + sgst_amt + igst_amt;
+        total_tax = cgst_amt + sgst_amt + utgst_amt + igst_amt;
         grand = base + total_tax;
     } else {
         grand = amt;
         base = grand / (1 + total_rate/100);
         total_tax = grand - base;
-        if (isCGST) {
+        if (gst_type === 'intra_state') {
             cgst_amt = base * cgst_r / 100;
             sgst_amt = base * sgst_r / 100;
-            igst_amt = 0;
+        } else if (gst_type === 'union_territory') {
+            cgst_amt = base * cgst_r / 100;
+            utgst_amt = base * utgst_r / 100;
         } else {
             igst_amt = total_tax;
-            cgst_amt = sgst_amt = 0;
         }
     }
 
     document.getElementById('r-base').textContent = fmt(base);
     document.getElementById('r-cgst').textContent = fmt(cgst_amt);
     document.getElementById('r-sgst').textContent = fmt(sgst_amt);
+    document.getElementById('r-utgst').textContent = fmt(utgst_amt);
     document.getElementById('r-igst').textContent = fmt(igst_amt);
     document.getElementById('r-tax').textContent  = fmt(total_tax);
     document.getElementById('r-total').textContent = fmt(grand);
 
     document.getElementById('r-cgst-label').textContent = `CGST (${cgst_r}%)`;
-    document.getElementById('r-sgst-label').textContent = `SGST / UTGST (${sgst_r}%)`;
+    document.getElementById('r-sgst-label').textContent = `SGST (${sgst_r}%)`;
+    document.getElementById('r-utgst-label').textContent = `UTGST (${utgst_r}%)`;
     document.getElementById('r-igst-label').textContent = `IGST (${igst_r}%)`;
 }
 
 document.querySelectorAll('input[name="gst_type"]').forEach(r => r.addEventListener('change', () => {
-    document.getElementById('cgst-sgst-fields').style.display = r.value==='cgst_sgst'?'':'none';
-    document.getElementById('igst-fields').style.display = r.value==='igst'?'':'none';
     calculate();
 }));
 </script>

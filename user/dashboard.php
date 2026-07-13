@@ -156,6 +156,20 @@ $top_cat_stmt = $conn->prepare("
 $top_cat_stmt->bind_param("iii", $uid, $month, $year); $top_cat_stmt->execute();
 $top_cat = $top_cat_stmt->get_result()->fetch_assoc() ?? ['category_name'=>'N/A','total'=>0]; $top_cat_stmt->close();
 
+// GST Overview (YTD)
+$gst_stmt = $conn->prepare("
+    SELECT 
+        COALESCE(SUM(cgst_amount),0), 
+        COALESCE(SUM(sgst_amount),0), 
+        COALESCE(SUM(utgst_amount),0), 
+        COALESCE(SUM(igst_amount),0), 
+        COALESCE(SUM(tax_amount),0) 
+    FROM invoices 
+    WHERE user_id=? AND YEAR(invoice_date)=? AND status != 'cancelled'
+");
+$gst_stmt->bind_param("ii", $uid, $year); $gst_stmt->execute();
+[$ytd_cgst, $ytd_sgst, $ytd_utgst, $ytd_igst, $ytd_total_gst] = $gst_stmt->get_result()->fetch_row(); $gst_stmt->close();
+
 // --- AI Finance Insights (Rule-Based) ---
 $insights = [];
 if ($expense_growth > 15) {
@@ -289,6 +303,45 @@ $page_subtitle = 'Welcome back, ' . ($_SESSION['full_name'] ?? '') . '!';
                         <div class="card-label">Top Expense</div>
                         <div class="card-value" style="font-size:.88rem;color:var(--fp-danger);"><?= e($top_cat['category_name']) ?></div>
                         <div style="font-size:.72rem;color:var(--fp-text-muted);"><?= format_currency($top_cat['total']) ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GST KPI Row -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px;">
+                <div class="summary-card" style="gap:10px;">
+                    <div class="card-icon balance" style="background:rgba(52,152,219,0.1); color:#3498db;"><i class="fa-solid fa-building-columns"></i></div>
+                    <div class="card-info">
+                        <div class="card-label">CGST (YTD)</div>
+                        <div class="card-value" style="font-size:1rem;"><?= format_currency($ytd_cgst) ?></div>
+                    </div>
+                </div>
+                <div class="summary-card" style="gap:10px;">
+                    <div class="card-icon balance" style="background:rgba(46,204,113,0.1); color:#2ecc71;"><i class="fa-solid fa-map"></i></div>
+                    <div class="card-info">
+                        <div class="card-label">SGST (YTD)</div>
+                        <div class="card-value" style="font-size:1rem;"><?= format_currency($ytd_sgst) ?></div>
+                    </div>
+                </div>
+                <div class="summary-card" style="gap:10px;">
+                    <div class="card-icon balance" style="background:rgba(241,196,15,0.1); color:#f1c40f;"><i class="fa-solid fa-city"></i></div>
+                    <div class="card-info">
+                        <div class="card-label">UTGST (YTD)</div>
+                        <div class="card-value" style="font-size:1rem;"><?= format_currency($ytd_utgst) ?></div>
+                    </div>
+                </div>
+                <div class="summary-card" style="gap:10px;">
+                    <div class="card-icon balance" style="background:rgba(155,89,182,0.1); color:#9b59b6;"><i class="fa-solid fa-earth-asia"></i></div>
+                    <div class="card-info">
+                        <div class="card-label">IGST (YTD)</div>
+                        <div class="card-value" style="font-size:1rem;"><?= format_currency($ytd_igst) ?></div>
+                    </div>
+                </div>
+                <div class="summary-card" style="gap:10px;">
+                    <div class="card-icon balance"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="card-info">
+                        <div class="card-label">Total GST (YTD)</div>
+                        <div class="card-value" style="font-size:1rem;color:var(--fp-accent);"><?= format_currency($ytd_total_gst) ?></div>
                     </div>
                 </div>
             </div>

@@ -26,8 +26,10 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')===('create')) 
         $customer_address = clean_input($_POST['customer_address']??'');
         $invoice_date     = clean_input($_POST['invoice_date']??'');
         $due_date         = clean_input($_POST['due_date']??'');
+        $gst_type         = in_array($_POST['gst_type']??'',['intra_state','union_territory','inter_state'])?$_POST['gst_type']:'intra_state';
         $cgst_pct         = (float)($_POST['cgst_percent']??0);
         $sgst_pct         = (float)($_POST['sgst_percent']??0);
+        $utgst_pct        = (float)($_POST['utgst_percent']??0);
         $igst_pct         = (float)($_POST['igst_percent']??0);
         $notes            = clean_input($_POST['notes']??'');
         $status           = in_array($_POST['status']??'',['paid','unpaid','partial'])?$_POST['status']:'unpaid';
@@ -51,13 +53,26 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')===('create')) 
                 $subtotal += $line;
                 $items[] = ['name'=>$prod,'qty'=>$qty,'price'=>$price,'line'=>$line];
             }
-            $tax_amt   = $subtotal * ($cgst_pct + $sgst_pct + $igst_pct) / 100;
+            $cgst_amt = 0; $sgst_amt = 0; $utgst_amt = 0; $igst_amt = 0;
+            if ($gst_type === 'intra_state') {
+                $cgst_amt = $subtotal * $cgst_pct / 100;
+                $sgst_amt = $subtotal * $sgst_pct / 100;
+                $utgst_pct = 0; $igst_pct = 0;
+            } elseif ($gst_type === 'union_territory') {
+                $cgst_amt = $subtotal * $cgst_pct / 100;
+                $utgst_amt = $subtotal * $utgst_pct / 100;
+                $sgst_pct = 0; $igst_pct = 0;
+            } else {
+                $igst_amt = $subtotal * $igst_pct / 100;
+                $cgst_pct = 0; $sgst_pct = 0; $utgst_pct = 0;
+            }
+            $tax_amt = $cgst_amt + $sgst_amt + $utgst_amt + $igst_amt;
             $grand     = $subtotal + $tax_amt;
             $inv_num   = generate_invoice_number($conn);
 
-            $stmt = $conn->prepare("INSERT INTO invoices (user_id,invoice_number,customer_name,customer_email,customer_phone,customer_address,invoice_date,due_date,cgst_percent,sgst_percent,igst_percent,subtotal,tax_amount,grand_total,status,notes)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-            $stmt->bind_param('isssssssddddddss',$uid,$inv_num,$customer_name,$customer_email,$customer_phone,$customer_address,$invoice_date,$due_date,$cgst_pct,$sgst_pct,$igst_pct,$subtotal,$tax_amt,$grand,$status,$notes);
+            $stmt = $conn->prepare("INSERT INTO invoices (user_id,invoice_number,customer_name,customer_email,customer_phone,customer_address,invoice_date,due_date,gst_type,cgst_percent,sgst_percent,utgst_percent,igst_percent,cgst_amount,sgst_amount,utgst_amount,igst_amount,subtotal,tax_amount,grand_total,status,notes)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt->bind_param('isssssssssddddddddddss',$uid,$inv_num,$customer_name,$customer_email,$customer_phone,$customer_address,$invoice_date,$due_date,$gst_type,$cgst_pct,$sgst_pct,$utgst_pct,$igst_pct,$cgst_amt,$sgst_amt,$utgst_amt,$igst_amt,$subtotal,$tax_amt,$grand,$status,$notes);
             $stmt->execute();
             $inv_id = $stmt->insert_id; $stmt->close();
 
@@ -167,19 +182,31 @@ $active_page = 'invoices'; $page_title = 'Invoices'; $page_subtitle = 'Create an
                     </table>
                     <button type="button" class="btn-fp btn-fp-outline btn-fp-sm" style="margin:10px 0;" onclick="addRow()"><i class="fa-solid fa-plus"></i> Add Row</button>
 
-                    <!-- GST -->
-                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin:20px 0;">
-                        <div class="fp-form-group"><label class="fp-label">CGST %</label><input type="number" name="cgst_percent" id="cgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
-                        <div class="fp-form-group"><label class="fp-label">SGST / UTGST %</label><input type="number" name="sgst_percent" id="sgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
-                        <div class="fp-form-group"><label class="fp-label">IGST %</label><input type="number" name="igst_percent" id="igst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
+                    <!-- GST Type -->
+                    <div class="fp-form-group">
+                        <label class="fp-label">GST Type</label>
+                        <select name="gst_type" id="gst_type" class="fp-select" onchange="calcTotals()">
+                            <option value="intra_state">Intra-State (CGST + SGST)</option>
+                            <option value="union_territory">Union Territory (CGST + UTGST)</option>
+                            <option value="inter_state">Inter-State (IGST)</option>
+                        </select>
+                    </div>
+
+                    <!-- GST Rates -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:16px; margin:20px 0;">
+                        <div class="fp-form-group" id="grp-cgst"><label class="fp-label">CGST %</label><input type="number" name="cgst_percent" id="cgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
+                        <div class="fp-form-group" id="grp-sgst"><label class="fp-label">SGST %</label><input type="number" name="sgst_percent" id="sgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
+                        <div class="fp-form-group" id="grp-utgst" style="display:none;"><label class="fp-label">UTGST %</label><input type="number" name="utgst_percent" id="utgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
+                        <div class="fp-form-group" id="grp-igst" style="display:none;"><label class="fp-label">IGST %</label><input type="number" name="igst_percent" id="igst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
                     </div>
 
                     <!-- Totals Preview -->
                     <div style="max-width:320px; margin-left:auto; margin-bottom:20px;" class="gst-result-box">
                         <div class="gst-result-row"><span class="label">Subtotal</span><span class="value" id="prev-sub">Rs. 0.00</span></div>
-                        <div class="gst-result-row"><span class="label">CGST</span><span class="value" id="prev-cgst">Rs. 0.00</span></div>
-                        <div class="gst-result-row"><span class="label">SGST / UTGST</span><span class="value" id="prev-sgst">Rs. 0.00</span></div>
-                        <div class="gst-result-row"><span class="label">IGST</span><span class="value" id="prev-igst">Rs. 0.00</span></div>
+                        <div class="gst-result-row" id="row-cgst"><span class="label">CGST</span><span class="value" id="prev-cgst">Rs. 0.00</span></div>
+                        <div class="gst-result-row" id="row-sgst"><span class="label">SGST</span><span class="value" id="prev-sgst">Rs. 0.00</span></div>
+                        <div class="gst-result-row" id="row-utgst" style="display:none;"><span class="label">UTGST</span><span class="value" id="prev-utgst">Rs. 0.00</span></div>
+                        <div class="gst-result-row" id="row-igst" style="display:none;"><span class="label">IGST</span><span class="value" id="prev-igst">Rs. 0.00</span></div>
                         <div class="gst-result-row total"><span class="label">Grand Total</span><span class="value" id="prev-grand" style="color:var(--fp-accent)">Rs. 0.00</span></div>
                     </div>
 
@@ -207,14 +234,41 @@ function calcTotals(){
         const p=parseFloat(r.querySelector('.price').value)||0;
         sub+=q*p;
     });
+    const type=document.getElementById('gst_type').value;
+    
+    // Toggle groups
+    document.getElementById('grp-cgst').style.display = (type==='intra_state'||type==='union_territory')?'':'none';
+    document.getElementById('grp-sgst').style.display = type==='intra_state'?'':'none';
+    document.getElementById('grp-utgst').style.display = type==='union_territory'?'':'none';
+    document.getElementById('grp-igst').style.display = type==='inter_state'?'':'none';
+    
+    document.getElementById('row-cgst').style.display = (type==='intra_state'||type==='union_territory')?'':'none';
+    document.getElementById('row-sgst').style.display = type==='intra_state'?'':'none';
+    document.getElementById('row-utgst').style.display = type==='union_territory'?'':'none';
+    document.getElementById('row-igst').style.display = type==='inter_state'?'':'none';
+
     const cgst=parseFloat(document.getElementById('cgst_pct').value)||0;
     const sgst=parseFloat(document.getElementById('sgst_pct').value)||0;
+    const utgst=parseFloat(document.getElementById('utgst_pct').value)||0;
     const igst=parseFloat(document.getElementById('igst_pct').value)||0;
-    const cgst_amt=sub*cgst/100, sgst_amt=sub*sgst/100, igst_amt=sub*igst/100;
-    const total_tax=cgst_amt+sgst_amt+igst_amt;
+    
+    let cgst_amt=0, sgst_amt=0, utgst_amt=0, igst_amt=0;
+    
+    if (type==='intra_state') {
+        cgst_amt = sub*cgst/100;
+        sgst_amt = sub*sgst/100;
+    } else if (type==='union_territory') {
+        cgst_amt = sub*cgst/100;
+        utgst_amt = sub*utgst/100;
+    } else {
+        igst_amt = sub*igst/100;
+    }
+
+    const total_tax=cgst_amt+sgst_amt+utgst_amt+igst_amt;
     document.getElementById('prev-sub').textContent=fmt(sub);
     document.getElementById('prev-cgst').textContent=fmt(cgst_amt);
     document.getElementById('prev-sgst').textContent=fmt(sgst_amt);
+    document.getElementById('prev-utgst').textContent=fmt(utgst_amt);
     document.getElementById('prev-igst').textContent=fmt(igst_amt);
     document.getElementById('prev-grand').textContent=fmt(sub+total_tax);
 }

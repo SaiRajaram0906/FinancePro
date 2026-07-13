@@ -7,6 +7,7 @@ require_once '../includes/functions.php';
 require_login();
 $uid = $_SESSION['user_id'];
 
+$report_module = $_GET['module'] ?? 'financial';
 $report_type = $_GET['type'] ?? 'monthly';
 $sel_year    = (int)($_GET['year'] ?? date('Y'));
 $sel_month   = (int)($_GET['month'] ?? date('n'));
@@ -78,6 +79,10 @@ $active_page = 'reports'; $page_title = 'Financial Reports'; $page_subtitle = 'A
 
             <!-- Filters -->
             <form method="GET" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:24px;">
+                <select name="module" class="fp-select" style="width:180px;" onchange="this.form.submit()">
+                    <option value="financial" <?=$report_module==='financial'?'selected':''?>>Financial Report</option>
+                    <option value="gst" <?=$report_module==='gst'?'selected':''?>>GST Analytics</option>
+                </select>
                 <select name="type" class="fp-select" style="width:150px;" onchange="this.form.submit()">
                     <option value="monthly" <?=$report_type==='monthly'?'selected':''?>>Monthly</option>
                     <option value="yearly"  <?=$report_type==='yearly'?'selected':''?>>Yearly</option>
@@ -93,11 +98,17 @@ $active_page = 'reports'; $page_title = 'Financial Reports'; $page_subtitle = 'A
                 <button type="submit" class="btn-fp btn-fp-primary btn-fp-sm"><i class="fa-solid fa-magnifying-glass-chart"></i> Generate</button>
                 <button type="button" class="btn-fp btn-fp-outline btn-fp-sm no-print" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
                 <div style="margin-left:auto; display:flex; gap:10px;">
+                    <?php if($report_module==='financial'): ?>
                     <a href="export.php?type=income" class="btn-fp btn-fp-outline btn-fp-sm no-print"><i class="fa-solid fa-file-csv"></i> Export Income</a>
                     <a href="export.php?type=expenses" class="btn-fp btn-fp-outline btn-fp-sm no-print"><i class="fa-solid fa-file-csv"></i> Export Expenses</a>
+                    <?php else: ?>
+                    <a href="export.php?type=gst&period=<?=$report_type?>&month=<?=$sel_month?>&year=<?=$sel_year?>" class="btn-fp btn-fp-outline btn-fp-sm no-print"><i class="fa-solid fa-file-csv"></i> Export GST Report</a>
+                    <?php endif; ?>
                 </div>
             </form>
 
+
+            <?php if($report_module === 'financial'): ?>
             <!-- Summary -->
             <div class="cards-grid" style="margin-bottom:24px;">
                 <div class="summary-card"><div class="card-icon income"><i class="fa-solid fa-arrow-trend-up"></i></div>
@@ -164,6 +175,39 @@ $active_page = 'reports'; $page_title = 'Financial Reports'; $page_subtitle = 'A
                     <?php endif; ?>
                 </div>
             </div>
+            <?php else: 
+                // GST Logic
+                $cgst = 0; $sgst = 0; $utgst = 0; $igst = 0; $total_gst = 0;
+                if ($report_type === 'monthly') {
+                    $gst_stmt = $conn->prepare("SELECT COALESCE(SUM(cgst_amount),0), COALESCE(SUM(sgst_amount),0), COALESCE(SUM(utgst_amount),0), COALESCE(SUM(igst_amount),0), COALESCE(SUM(tax_amount),0) FROM invoices WHERE user_id=? AND MONTH(invoice_date)=? AND YEAR(invoice_date)=? AND status != 'cancelled'");
+                    $gst_stmt->bind_param('iii', $uid, $sel_month, $sel_year);
+                } else {
+                    $gst_stmt = $conn->prepare("SELECT COALESCE(SUM(cgst_amount),0), COALESCE(SUM(sgst_amount),0), COALESCE(SUM(utgst_amount),0), COALESCE(SUM(igst_amount),0), COALESCE(SUM(tax_amount),0) FROM invoices WHERE user_id=? AND YEAR(invoice_date)=? AND status != 'cancelled'");
+                    $gst_stmt->bind_param('ii', $uid, $sel_year);
+                }
+                $gst_stmt->execute();
+                list($cgst, $sgst, $utgst, $igst, $total_gst) = $gst_stmt->get_result()->fetch_row();
+                $gst_stmt->close();
+            ?>
+            <div class="cards-grid" style="margin-bottom:24px;">
+                <div class="summary-card"><div class="card-icon balance" style="background:rgba(52,152,219,0.1); color:#3498db;"><i class="fa-solid fa-building-columns"></i></div>
+                    <div class="card-info"><div class="card-label">CGST</div><div class="card-value"><?=format_currency($cgst)?></div><div class="card-sub"><?=$period_label?></div></div></div>
+                <div class="summary-card"><div class="card-icon balance" style="background:rgba(46,204,113,0.1); color:#2ecc71;"><i class="fa-solid fa-map"></i></div>
+                    <div class="card-info"><div class="card-label">SGST</div><div class="card-value"><?=format_currency($sgst)?></div><div class="card-sub"><?=$period_label?></div></div></div>
+                <div class="summary-card"><div class="card-icon balance" style="background:rgba(241,196,15,0.1); color:#f1c40f;"><i class="fa-solid fa-city"></i></div>
+                    <div class="card-info"><div class="card-label">UTGST</div><div class="card-value"><?=format_currency($utgst)?></div><div class="card-sub"><?=$period_label?></div></div></div>
+                <div class="summary-card"><div class="card-icon balance" style="background:rgba(155,89,182,0.1); color:#9b59b6;"><i class="fa-solid fa-earth-asia"></i></div>
+                    <div class="card-info"><div class="card-label">IGST</div><div class="card-value"><?=format_currency($igst)?></div><div class="card-sub"><?=$period_label?></div></div></div>
+            </div>
+            
+            <div class="table-card" style="max-width:500px;">
+                <div class="table-card-header"><div><div class="tc-title" style="color:var(--fp-accent)"><i class="fa-solid fa-receipt"></i> Total GST Collected</div></div></div>
+                <div style="padding:30px; text-align:center;">
+                    <h2 style="color:var(--fp-accent); font-weight:700; margin:0;"><?=format_currency($total_gst)?></h2>
+                    <p style="color:var(--fp-text-muted); margin-top:10px;">For <?=$period_label?></p>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

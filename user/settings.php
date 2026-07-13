@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $cgst = (float)($_POST['default_cgst'] ?? 9.0);
         $sgst = (float)($_POST['default_sgst'] ?? 9.0);
+        $utgst = (float)($_POST['default_utgst'] ?? 9.0);
         $igst = (float)($_POST['default_igst'] ?? 18.0);
         
         $c_name    = clean_input($_POST['company_name'] ?? '');
@@ -54,21 +55,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($check) {
                 $stmt = $conn->prepare("UPDATE user_settings SET 
                     currency_symbol=?, currency_position=?, theme=?, large_expense_threshold=?,
-                    default_cgst=?, default_sgst=?, default_igst=?,
+                    default_cgst=?, default_sgst=?, default_utgst=?, default_igst=?,
                     company_name=?, company_address=?, company_gstin=?, company_phone=?, company_email=?, invoice_logo=?
                     WHERE user_id=?");
-                $stmt->bind_param('sssidddssssssi', 
+                $stmt->bind_param('sssiddddssssssi', 
                     $currency_symbol, $currency_pos, $theme, $large_exp,
-                    $cgst, $sgst, $igst,
+                    $cgst, $sgst, $utgst, $igst,
                     $c_name, $c_address, $c_gstin, $c_phone, $c_email, $logo_path, $uid);
             } else {
                 $stmt = $conn->prepare("INSERT INTO user_settings 
                     (user_id, currency_symbol, currency_position, theme, large_expense_threshold,
-                    default_cgst, default_sgst, default_igst, company_name, company_address, company_gstin, company_phone, company_email, invoice_logo)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param('isssidddssssss', 
+                    default_cgst, default_sgst, default_utgst, default_igst, company_name, company_address, company_gstin, company_phone, company_email, invoice_logo)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param('isssiddddssssss', 
                     $uid, $currency_symbol, $currency_pos, $theme, $large_exp,
-                    $cgst, $sgst, $igst,
+                    $cgst, $sgst, $utgst, $igst,
                     $c_name, $c_address, $c_gstin, $c_phone, $c_email, $logo_path);
             }
             
@@ -152,8 +153,12 @@ $page_subtitle = 'Preferences, Tax, and Company Details';
                             <input type="number" name="default_cgst" class="fp-input" value="<?=e($settings['default_cgst'])?>" min="0" step="0.01">
                         </div>
                         <div class="fp-form-group">
-                            <label class="fp-label">Default SGST / UTGST (%)</label>
+                            <label class="fp-label">Default SGST (%)</label>
                             <input type="number" name="default_sgst" class="fp-input" value="<?=e($settings['default_sgst'])?>" min="0" step="0.01">
+                        </div>
+                        <div class="fp-form-group">
+                            <label class="fp-label">Default UTGST (%)</label>
+                            <input type="number" name="default_utgst" class="fp-input" value="<?=e($settings['default_utgst']??9)?>" min="0" step="0.01">
                         </div>
                         <div class="fp-form-group">
                             <label class="fp-label">Default IGST (%)</label>
