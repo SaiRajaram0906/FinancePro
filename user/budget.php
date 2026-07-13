@@ -33,7 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save'
 // Handle Delete
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $stmt = $conn->prepare("DELETE FROM budget WHERE budget_id=? AND user_id=?");
-    $stmt->bind_param('ii', (int)$_GET['delete'], $uid); $stmt->execute(); $stmt->close();
+    $del_id = (int)$_GET['delete'];
+    $stmt->bind_param('ii', $del_id, $uid); $stmt->execute(); $stmt->close();
     set_flash('success','Budget removed.'); header("Location: budget.php?month=$sel_month&year=$sel_year"); exit;
 }
 
