@@ -97,7 +97,7 @@ $user_info = $user_stmt->get_result()->fetch_assoc(); $user_stmt->close();
                 <div class="invoice-totals">
                     <div class="invoice-total-row"><span>Subtotal</span><span><?=format_currency($inv['subtotal'])?></span></div>
                     <?php if($inv['cgst_percent']>0): ?><div class="invoice-total-row"><span>CGST (<?=$inv['cgst_percent']?>%)</span><span><?=format_currency($inv['subtotal']*$inv['cgst_percent']/100)?></span></div><?php endif; ?>
-                    <?php if($inv['sgst_percent']>0): ?><div class="invoice-total-row"><span>SGST (<?=$inv['sgst_percent']?>%)</span><span><?=format_currency($inv['subtotal']*$inv['sgst_percent']/100)?></span></div><?php endif; ?>
+                    <?php if($inv['sgst_percent']>0): ?><div class="invoice-total-row"><span>SGST/UTGST (<?=$inv['sgst_percent']?>%)</span><span><?=format_currency($inv['subtotal']*$inv['sgst_percent']/100)?></span></div><?php endif; ?>
                     <?php if($inv['igst_percent']>0): ?><div class="invoice-total-row"><span>IGST (<?=$inv['igst_percent']?>%)</span><span><?=format_currency($inv['subtotal']*$inv['igst_percent']/100)?></span></div><?php endif; ?>
                     <?php if($inv['tax_amount']>0): ?><div class="invoice-total-row"><span>Total Tax</span><span><?=format_currency($inv['tax_amount'])?></span></div><?php endif; ?>
                     <div class="invoice-total-row grand"><span>Grand Total</span><span style="color:var(--fp-primary);"><?=format_currency($inv['grand_total'])?></span></div>

@@ -152,7 +152,7 @@ $page_subtitle = 'Preferences, Tax, and Company Details';
                             <input type="number" name="default_cgst" class="fp-input" value="<?=e($settings['default_cgst'])?>" min="0" step="0.01">
                         </div>
                         <div class="fp-form-group">
-                            <label class="fp-label">Default SGST (%)</label>
+                            <label class="fp-label">Default SGST / UTGST (%)</label>
                             <input type="number" name="default_sgst" class="fp-input" value="<?=e($settings['default_sgst'])?>" min="0" step="0.01">
                         </div>
                         <div class="fp-form-group">

@@ -5,7 +5,7 @@
 require_once '../config.php';
 require_once '../includes/functions.php';
 require_login();
-$active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculate CGST, SGST & IGST instantly';
+$active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculate CGST, SGST / UTGST & IGST instantly';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -44,7 +44,7 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                             <p style="font-size:0.78rem; font-weight:700; color:var(--fp-text-muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.5px;">GST Type</p>
                             <div style="display:flex; gap:10px; margin-bottom:12px;">
                                 <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
-                                    <input type="radio" name="gst_type" value="cgst_sgst" checked onchange="calculate()"> CGST + SGST (Intra-state)
+                                    <input type="radio" name="gst_type" value="cgst_sgst" checked onchange="calculate()"> CGST + SGST / UTGST (Intra-state)
                                 </label>
                                 <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
                                     <input type="radio" name="gst_type" value="igst" onchange="calculate()"> IGST (Inter-state)
@@ -57,7 +57,7 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                                         <input type="number" id="cgst" class="fp-input" value="9" min="0" max="50" step="0.01" oninput="calculate()">
                                     </div>
                                     <div class="fp-form-group" style="margin:0">
-                                        <label class="fp-label">SGST %</label>
+                                        <label class="fp-label">SGST / UTGST %</label>
                                         <input type="number" id="sgst" class="fp-input" value="9" min="0" max="50" step="0.01" oninput="calculate()">
                                     </div>
                                 </div>
@@ -89,7 +89,7 @@ $active_page = 'gst'; $page_title = 'GST Calculator'; $page_subtitle = 'Calculat
                             <h3 style="font-size:1rem; font-weight:700; margin-bottom:20px; opacity:0.8;">Tax Breakdown</h3>
                             <div class="gst-result-row"><span class="label">Base Amount</span><span class="value" id="r-base">Rs. 0.00</span></div>
                             <div class="gst-result-row" id="r-cgst-row"><span class="label" id="r-cgst-label">CGST (9%)</span><span class="value" id="r-cgst">Rs. 0.00</span></div>
-                            <div class="gst-result-row" id="r-sgst-row"><span class="label" id="r-sgst-label">SGST (9%)</span><span class="value" id="r-sgst">Rs. 0.00</span></div>
+                            <div class="gst-result-row" id="r-sgst-row"><span class="label" id="r-sgst-label">SGST / UTGST (9%)</span><span class="value" id="r-sgst">Rs. 0.00</span></div>
                             <div class="gst-result-row" id="r-igst-row" style="display:none"><span class="label" id="r-igst-label">IGST (18%)</span><span class="value" id="r-igst">Rs. 0.00</span></div>
                             <div class="gst-result-row"><span class="label">Total Tax</span><span class="value" id="r-tax" style="color:var(--fp-warning)">Rs. 0.00</span></div>
                             <div class="gst-result-row total"><span class="label">Grand Total</span><span class="value" id="r-total" style="color:var(--fp-accent)">Rs. 0.00</span></div>
@@ -199,7 +199,7 @@ function calculate() {
     document.getElementById('r-total').textContent = fmt(grand);
 
     document.getElementById('r-cgst-label').textContent = `CGST (${cgst_r}%)`;
-    document.getElementById('r-sgst-label').textContent = `SGST (${sgst_r}%)`;
+    document.getElementById('r-sgst-label').textContent = `SGST / UTGST (${sgst_r}%)`;
     document.getElementById('r-igst-label').textContent = `IGST (${igst_r}%)`;
 }
 

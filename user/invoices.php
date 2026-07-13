@@ -170,7 +170,7 @@ $active_page = 'invoices'; $page_title = 'Invoices'; $page_subtitle = 'Create an
                     <!-- GST -->
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin:20px 0;">
                         <div class="fp-form-group"><label class="fp-label">CGST %</label><input type="number" name="cgst_percent" id="cgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
-                        <div class="fp-form-group"><label class="fp-label">SGST %</label><input type="number" name="sgst_percent" id="sgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
+                        <div class="fp-form-group"><label class="fp-label">SGST / UTGST %</label><input type="number" name="sgst_percent" id="sgst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
                         <div class="fp-form-group"><label class="fp-label">IGST %</label><input type="number" name="igst_percent" id="igst_pct" class="fp-input" value="0" min="0" max="50" step="0.01" oninput="calcTotals()"></div>
                     </div>
 
@@ -178,7 +178,7 @@ $active_page = 'invoices'; $page_title = 'Invoices'; $page_subtitle = 'Create an
                     <div style="max-width:320px; margin-left:auto; margin-bottom:20px;" class="gst-result-box">
                         <div class="gst-result-row"><span class="label">Subtotal</span><span class="value" id="prev-sub">Rs. 0.00</span></div>
                         <div class="gst-result-row"><span class="label">CGST</span><span class="value" id="prev-cgst">Rs. 0.00</span></div>
-                        <div class="gst-result-row"><span class="label">SGST</span><span class="value" id="prev-sgst">Rs. 0.00</span></div>
+                        <div class="gst-result-row"><span class="label">SGST / UTGST</span><span class="value" id="prev-sgst">Rs. 0.00</span></div>
                         <div class="gst-result-row"><span class="label">IGST</span><span class="value" id="prev-igst">Rs. 0.00</span></div>
                         <div class="gst-result-row total"><span class="label">Grand Total</span><span class="value" id="prev-grand" style="color:var(--fp-accent)">Rs. 0.00</span></div>
                     </div>
